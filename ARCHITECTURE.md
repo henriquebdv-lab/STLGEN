@@ -396,6 +396,31 @@ endpoint STL produz bytes STL reais; a interface oferece download desse arquivo.
 - Docker/Compose e implantação Gunicorn compatível com WebSocket continuam
   pendentes.
 
+## Fase 5 — estimativas geométricas PLA/PETG implementadas
+
+A Fase 5 foi iniciada e restrita aos materiais `PLA` e `PETG`. A API calcula o
+volume sólido da malha CadQuery, aplica o percentual de preenchimento como
+hipótese geométrica e estima:
+
+- peso em gramas usando densidades configuradas por material;
+- comprimento de filamento em metros para bobina de 1,75 mm;
+- volume efetivo reduzido pelo preenchimento selecionado.
+
+O frontend oferece seleção entre `PLA` e `PETG`, controle de preenchimento de
+0% a 100% e exibição do peso e comprimento estimados. Os resultados são
+explicitamente estimativas geométricas e não substituem o resultado de um
+slicer. Materiais além de PLA e PETG são rejeitados pela API.
+
+### Validação da Fase 5
+
+- Backend: 78 testes aprovados.
+- Frontend: 3 testes Vitest aprovados e build de produção aprovado.
+- O endpoint REST e o cálculo unitário cobrem PLA, PETG e rejeição de outros
+  materiais.
+- Limitação: preenchimento é uma hipótese linear simplificada; suportes,
+  paredes, perímetro, fluxo, retração e gastos reais dependem de um perfil de
+  slicer.
+
 ## Contratos de composição
 
 ### Modelo, textura e padrão
@@ -646,7 +671,7 @@ Alvos de capacidade sem alteração estrutural:
 O produto cartesiano de modelos, texturas e padrões não será pré-gerado como
 catálogo. Combinações válidas são resolvidas sob demanda por capacidades e
 validações, e artefatos resultantes reutilizam cache incremental. SQLite deve
-acomodar esses volumes de metadados no início; o dimensionamento de concorrência,
+acompanhar esses volumes de metadados no início; o dimensionamento de concorrência,
 consultas e tráfego será medido, sem assumir que volume de registros, sozinho,
 exige troca imediata de banco.
 
@@ -741,7 +766,7 @@ React, Vite, Three.js, React Three Fiber e Tailwind CSS; Docker e Docker Compose
 
 ## Próxima etapa
 
-As Fases 2, 3 e 4 estão concluídas. A próxima etapa, sujeita à autorização do
-usuário conforme o desenvolvimento por fases, é a Fase 5: cálculos de volume,
-peso e consumo de filamento para PLA, PETG, ABS, ASA e TPU. Nenhum trabalho da
-Fase 5 foi iniciado.
+As Fases 2, 3, 4 e 5 estão concluídas. A Fase 5 foi restrita a PLA e PETG.
+Nenhum suporte a ABS, ASA ou TPU foi implementado. A próxima etapa depende de
+nova autorização do usuário para continuar com exportações avançadas, projetos,
+perfis de impressora ou validação completa.
