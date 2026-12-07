@@ -1,5 +1,9 @@
 import { ApiError, apiRequest } from "../../api/client";
-import type { CatalogCategory, CatalogModel } from "./types";
+import type {
+  CatalogCategory,
+  CatalogModel,
+  FilamentEstimate,
+} from "./types";
 
 export interface CatalogResponse {
   categories: CatalogCategory[];
@@ -8,6 +12,19 @@ export interface CatalogResponse {
 
 export const catalogApi = {
   listModels: () => apiRequest<CatalogResponse>("/catalog/models"),
+  estimate: (
+    modelId: string,
+    parameters: Record<string, number | string>,
+    material: "PLA" | "PETG",
+    infillPercent: number,
+  ) =>
+    apiRequest<{ model_id: string; estimate: FilamentEstimate }>(
+      `/catalog/models/${encodeURIComponent(modelId)}/estimate`,
+      {
+        method: "POST",
+        body: JSON.stringify({ parameters, material, infill_percent: infillPercent }),
+      },
+    ),
   generateStl: async (
     modelId: string,
     parameters: Record<string, number | string>,

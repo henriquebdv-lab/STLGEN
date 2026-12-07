@@ -13,6 +13,10 @@ from app.cadquery.shared.geometry import (
 from app.db.database import get_session
 from app.schemas.catalog import CatalogValidationError
 from app.services.auth.service import AuthenticationError, get_current_user
+from app.services.calculations.estimates import (
+    CalculationValidationError,
+    calculate_estimate,
+)
 from app.services.catalog import (
     CatalogModelNotFound,
     generate_model,
@@ -136,3 +140,115 @@ def generate_catalog_stl(model_id: str) -> Any:
     response.headers["X-HBDV-Model"] = spec.id
     response.headers["X-HBDV-Parameter-Count"] = str(len(parameters))
     return response
+
+
+@catalog_bp.post("/calculations/phase5")
+def calculate_phase5() -> tuple[Any, int]:
+    user, auth_error = _require_authenticated_user()
+    if auth_error is not None:
+        return auth_error
+    if user is None:
+        return _error("authentication_required", "Autenticação necessária.", 401)
+
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict) or body.keys() != {"model_id", "material"}:
+        return _error("validation_error", "Envie model_id e material.", 400)
+    model_id = body["model_id"]
+    material = body["material"]
+
+    if material not in {"PLA", "PETG"}:
+        return _error(
+            "invalid_material",
+            "Material deve ser PLA ou PETG.",
+            400,
+            {"material": material},
+        )
+
+    try:
+        spec, parameters, workplane = generate_model(model_id, {})
+    except CatalogModelNotFound as error:
+        return _error("model_not_found", str(error), 404)
+    except CatalogValidationError as error:
+        return _error("validation_error", str(error), 400, error.fields)
+    except GeometryError as error:
+        return _error("invalid_geometry", str(error), 422)
+    except (ValueError, RuntimeError):
+        logger.exception("Phase 5 calculation preparation failed for %s", model_id)
+        return _error(
+            "preparation_failed", "Não foi possível preparar o modelo para cálculo.", 422
+        )
+
+    volume = workplane.volume
+    if volume is None:
+        return _error("invalid_model", "Modelo não possui volume válido.", 422)
+
+    try:
+        estimate = calculate_estimate(volume, material)
+    except CalculationValidationError as error:
+        return _error("validation_error", str(error), 400, error.fields)
+    except (ValueError, RuntimeError):
+        logger.exception("Phase 5 calculation failed for %s", model_id)
+        return _error("calculation_failed", "Erro ao calcular a estimativa.", 422)
+
+    return jsonify(
+        model_id=spec.id,
+        name=spec.name,
+        parameters=parameters,
+        material=material,
+        volume=volume,
+        estimate=estimate,
+    ), 200
+
+
+@catalog_bp.post("/models/<model_id>/estimate")
+def estimate_catalog_model(model_id: str) -> tuple[Any, int]:
+    user, auth_error = _require_authenticated_user()
+    if auth_error is not None:
+        return auth_error
+    if user is None:
+        return _error("authentication_required", "Autenticação necessária.", 401)
+
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return _error("validation_error", "Envie um objeto JSON.", 400)
+
+    allowed_keys = {"parameters", "material", "infill_percent"}
+    if not allowed_keys.issuperset(body.keys()) or not isinstance(body.get("parameters"), dict):
+        return _error("validation_error", "Envie parameters, material e infill_percent.", 400)
+
+    material = body.get("material")
+    infill_percent = body.get("infill_percent")
+    if not isinstance(material, str) or not isinstance(infill_percent, (int, float)):
+        return _error(
+            "validation_error",
+            "Material e preenchimento são obrigatórios.",
+            400,
+            {"material": "Informe PLA ou PETG.", "infill_percent": "Informe um número."},
+        )
+
+    try:
+        spec, parameters, workplane = generate_model(model_id, body["parameters"])
+        mesh = mesh_payload(workplane)
+        estimate = calculate_estimate(
+            mesh["volume_mm3"],
+            material,
+            float(infill_percent),
+        )
+    except CatalogModelNotFound as error:
+        return _error("model_not_found", str(error), 404)
+    except CatalogValidationError as error:
+        return _error("validation_error", str(error), 400, error.fields)
+    except CalculationValidationError as error:
+        return _error("validation_error", str(error), 400, error.fields)
+    except GeometryError as error:
+        return _error("invalid_geometry", str(error), 422)
+    except (ValueError, RuntimeError):
+        logger.exception("CAD estimate generation failed for %s", model_id)
+        return _error("generation_failed", "Não foi possível calcular a estimativa.", 422)
+
+    return jsonify(
+        model_id=spec.id,
+        name=spec.name,
+        parameters=parameters,
+        estimate=estimate,
+    ), 200

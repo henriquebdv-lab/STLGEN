@@ -61,6 +61,26 @@ def test_catalog_mesh_endpoint_reports_invalid_model_and_parameters(client):
     assert invalid_parameters.json["error"]["code"] == "validation_error"
 
 
+def test_catalog_estimate_endpoint_supports_pla_and_petg(client):
+    assert register(client).status_code == 201
+
+    for material in ("PLA", "PETG"):
+        response = client.post(
+            "/api/catalog/models/vase.cylindrical/estimate",
+            json={"parameters": {}, "material": material, "infill_percent": 20},
+        )
+        assert response.status_code == 200
+        assert response.json["estimate"]["material"] == material
+        assert response.json["estimate"]["weight_g"] > 0
+        assert response.json["estimate"]["filament_length_m"] > 0
+
+    rejected = client.post(
+        "/api/catalog/models/vase.cylindrical/estimate",
+        json={"parameters": {}, "material": "ABS", "infill_percent": 20},
+    )
+    assert rejected.status_code == 400
+
+
 def test_catalog_stl_endpoint_returns_a_real_stl_attachment(client):
     assert register(client).status_code == 201
 

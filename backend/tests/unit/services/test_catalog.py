@@ -111,6 +111,24 @@ def test_catalog_parameter_validation_rejects_unknown_and_nonfinite_values():
         validate_parameters(spec, {"height": float("inf")})
 
 
+def test_estimate_supports_only_pla_and_petg():
+    from app.services.calculations.estimates import (
+        CalculationValidationError,
+        calculate_estimate,
+    )
+
+    pla = calculate_estimate(10000, "PLA", 20)
+    petg = calculate_estimate(10000, "PETG", 20)
+
+    assert pla["weight_g"] == pytest.approx(2.48)
+    assert petg["weight_g"] == pytest.approx(2.54)
+    assert pla["filament_length_m"] > 0
+    assert pla["estimate_method"] == "geometric-hypothesis"
+
+    with pytest.raises(CalculationValidationError, match="PLA ou PETG"):
+        calculate_estimate(10000, "ABS", 20)
+
+
 def test_lamp_preview_rejects_excessive_opening_count():
     with pytest.raises(CatalogValidationError, match="320"):
         generate_model(

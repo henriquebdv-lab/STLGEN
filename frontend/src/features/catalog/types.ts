@@ -34,3 +34,15 @@ export interface CatalogMesh {
   triangles: [number, number, number][];
   volume_mm3: number;
 }
+
+export interface FilamentEstimate {
+  material: "PLA" | "PETG";
+  density_g_cm3: number;
+  infill_percent: number;
+  source_volume_mm3: number;
+  effective_volume_mm3: number;
+  weight_g: number;
+  filament_length_m: number;
+  filament_diameter_mm: number;
+  estimate_method: "geometric-hypothesis";
+}

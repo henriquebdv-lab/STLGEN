@@ -12,6 +12,7 @@ import type {
   CatalogCategory,
   CatalogModel,
   CatalogParameters,
+  FilamentEstimate,
 } from "../catalog/types";
 
 export interface CatalogSelection {
@@ -55,6 +56,10 @@ export default function ViewerControls({
   const [selection, setSelection] = useState<CatalogSelection | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [material, setMaterial] = useState<"PLA" | "PETG">("PLA");
+  const [infillPercent, setInfillPercent] = useState(20);
+  const [estimate, setEstimate] = useState<FilamentEstimate | null>(null);
+  const [estimateError, setEstimateError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -89,6 +94,32 @@ export default function ViewerControls({
   useEffect(() => {
     if (selection) onSelectionChange(selection);
   }, [onSelectionChange, selection]);
+
+  useEffect(() => {
+    if (!selection) return;
+    let active = true;
+    setEstimateError(null);
+    const timer = window.setTimeout(() => {
+      catalogApi
+        .estimate(selection.model.id, selection.parameters, material, infillPercent)
+        .then((response) => {
+          if (active) setEstimate(response.estimate);
+        })
+        .catch((cause: unknown) => {
+          if (!active) return;
+          setEstimate(null);
+          setEstimateError(
+            cause instanceof Error
+              ? cause.message
+              : "Não foi possível calcular a estimativa.",
+          );
+        });
+    }, 250);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [selection, material, infillPercent]);
 
   const selectedCategory = useMemo(
     () => categories.find((category) => category.id === selection?.model.category),
@@ -185,6 +216,47 @@ export default function ViewerControls({
       )}
 
       <div className="viewer-divider" />
+      <div className="catalog-estimate-controls">
+        <label className="catalog-field" htmlFor="filament-material">
+          <span>Material</span>
+          <select
+            id="filament-material"
+            className="input-control"
+            value={material}
+            onChange={(event) => setMaterial(event.currentTarget.value as "PLA" | "PETG")}
+          >
+            <option value="PLA">PLA</option>
+            <option value="PETG">PETG</option>
+          </select>
+        </label>
+        <label className="catalog-field" htmlFor="infill-percent">
+          <span>Preenchimento</span>
+          <input
+            id="infill-percent"
+            className="input-control"
+            type="number"
+            min="0"
+            max="100"
+            step="5"
+            value={infillPercent}
+            onChange={(event) => {
+              const value = Number(event.currentTarget.value);
+              setInfillPercent(Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0);
+            }}
+          />
+        </label>
+      </div>
+      {estimateError && <p className="viewer-inline-warning" role="alert">{estimateError}</p>}
+      {estimate && (
+        <div className="catalog-estimate-card" aria-live="polite">
+          <span className="viewer-section-label">ESTIMATIVA GEOMÉTRICA</span>
+          <strong>{estimate.weight_g.toFixed(1)} g</strong>
+          <div>
+            <span>{estimate.filament_length_m.toFixed(2)} m de filamento</span>
+          </div>
+          <small>{estimate.material} · densidade {estimate.density_g_cm3.toFixed(2)} g/cm³ · {estimate.infill_percent}% preenchimento</small>
+        </div>
+      )}
       <label className="viewer-toggle-row">
         <span>
           <strong>Wireframe</strong>
