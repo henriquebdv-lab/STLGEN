@@ -456,11 +456,69 @@ transparente opcional.
   atribuição regional/multicor e metadados avançados ficam fora desta fase.
 - Entrega Git: commit `b4a43f6` enviado para `main` no GitHub.
 
+## Fase 6.5 — Design System e silhuetas comerciais
+
+A Fase 6.5 cria uma camada independente de design aplicada aos geradores existentes:
+
+- `backend/app/design/`: contratos, entidades e perfis comerciais;
+- `frontend/src/features/design/`: catálogo visual de formas, texturas, padrões e estilos;
+- separação obrigatória entre Forma + Textura + Padrão + Estilo;
+- o endpoint `GET /api/catalog/design` retorna as entidades disponíveis ao usuário autenticado.
+
+### Entidades de design
+
+- Formas: Gota, Tulipa, Ampulheta, Orgânico, Escandinavo, Geométrico, Moderno,
+  Minimalista, Cachepô, Pétalas, Costelas, Rattan e Crochê.
+- Texturas: Crochê, Macramê, Tricô, Rattan, Cestaria e Fibra Natural.
+- Padrões: Voronoi, Colmeia, Ondas, Escamas, Hexagonal e Losangos.
+- Estilos: Moderno, Escandinavo, Industrial, Minimalista e Orgânico.
+
+Uma textura não altera a silhueta base. Forma, textura, padrão e estilo são
+resolvidos como composição independente e validados antes da geração CAD.
+
+### Silhuetas implementadas
+
+- Abajures: perfis Gota, Tulipa, Ampulheta, Orgânico, Escandinavo, Pétalas,
+  Costelas, Rattan e Crochê.
+- Vasos e cachepôs: perfis Escandinavo, Orgânico, Moderno, Geométrico,
+  Cachepô Decorativo e Minimalista.
+- Organizadores: cantos inteligentes, raios orgânicos ou geométricos, transições
+  suaves e campos visuais de forma, textura e estilo.
+
+Os geradores usam loft/perfil composto para os novos corpos. Perfurações de
+abajures são posicionadas sobre o raio real de cada silhueta em vez de assumir
+um cilindro fixo.
+
+### Modelos convertidos
+
+- Todos os oito modelos de vasos foram migrados para perfis de silhueta.
+- Todos os cinco modelos de abajures usam perfis comerciais e composição visual.
+- O organizador modular recebeu linguagem visual própria e cantos controlados.
+- IDs existentes foram mantidos para compatibilidade com frontend, cache, STL,
+  OBJ, 3MF e exportações anteriores.
+
+### Validação da Fase 6.5
+
+- Testes específicos cobrem entidades, contratos, perfis de abajures e perfis
+  de vasos.
+- O catálogo de design é autenticado e testado pela API.
+- Os modelos existentes continuam passando pelos testes de malha e exportação.
+- O editor frontend mostra nomes comerciais das escolhas de forma, textura,
+  padrão e estilo.
+
+### Limitações desta fase
+
+- Texturas e padrões são metadados de composição; padrões físicos densos ainda
+  não alteram booleanos de malha.
+- Pétalas, Costelas, Rattan e Crochê possuem silhueta/perfil próprio, mas não
+  são ainda bibliotecas geométricas independentes com variantes físicas completas.
+- Deformações assimétricas avançadas e curvas spline com controle de tensão
+  continuam sujeitas à evolução dos perfis compartilhados.
+
 ## Próxima etapa
 
-As Fases 2 a 6 estão concluídas. A Fase 7 não foi iniciada e dependerá de
-autorização do usuário para definir seu escopo entre persistência de projetos,
-perfis avançados de slicer, texturas/padrões, multicor ou implantação Docker.
+As Fases 2 a 6 e a Fase intermediária 6.5 estão concluídas. A Fase 7 não foi
+iniciada e permanecerá pendente até uma nova autorização de escopo.
 
 ## Justificativa das adições desta revisão
 
@@ -522,7 +580,5 @@ perfis avançados de slicer, texturas/padrões, multicor ou implantação Docker
 
 ## Próxima etapa
 
-As Fases 2, 3, 4 e 5 estão concluídas. A Fase 5 foi restrita a PLA e PETG.
-Nenhum suporte a ABS, ASA ou TPU foi implementado. A próxima etapa depende de
-nova autorização do usuário para continuar com exportações avançadas, projetos,
-perfis de impressora ou validação completa.
+As Fases 2 a 6 e a Fase intermediária 6.5 estão concluídas. A Fase 7 não foi
+iniciada e permanecerá pendente até uma nova autorização de escopo.

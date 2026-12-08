@@ -162,3 +162,14 @@ def test_phase6_exports_all_formats_and_includes_printer_warning(client):
         assert response.headers["X-HBDV-Format"] == format_name.upper()
         assert response.headers["X-HBDV-Printer-Exceeded"] == "true"
         assert len(response.data) > 84
+
+
+def test_phase65_design_catalog_is_available_to_authenticated_user(client):
+    assert register(client).status_code == 201
+
+    response = client.get("/api/catalog/design")
+    assert response.status_code == 200
+    assert "gota" in {item["id"] for item in response.json["shapes"]}
+    assert "rattan" in {item["id"] for item in response.json["textures"]}
+    assert "hexagonal" in {item["id"] for item in response.json["patterns"]}
+    assert "escandinavo" in {item["id"] for item in response.json["styles"]}

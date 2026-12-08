@@ -22,6 +22,7 @@ from app.services.catalog import (
     generate_model,
     list_model_specs,
 )
+from app.design import PATTERNS, SHAPES, STYLES, TEXTURES, public_entities
 
 
 catalog_bp = Blueprint("catalog", __name__)
@@ -251,4 +252,20 @@ def estimate_catalog_model(model_id: str) -> tuple[Any, int]:
         name=spec.name,
         parameters=parameters,
         estimate=estimate,
+    ), 200
+
+
+@catalog_bp.get("/design")
+def get_design_catalog() -> tuple[Any, int]:
+    user, auth_error = _require_authenticated_user()
+    if auth_error is not None:
+        return auth_error
+    if user is None:
+        return _error("authentication_required", "Autenticação necessária.", 401)
+
+    return jsonify(
+        shapes=public_entities(SHAPES),
+        textures=public_entities(TEXTURES),
+        patterns=public_entities(PATTERNS),
+        styles=public_entities(STYLES),
     ), 200

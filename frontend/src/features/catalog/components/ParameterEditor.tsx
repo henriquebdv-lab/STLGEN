@@ -1,4 +1,5 @@
 import type { CatalogModel, CatalogParameters } from "../types";
+import { DESIGN_PATTERNS, DESIGN_SHAPES, DESIGN_STYLES, DESIGN_TEXTURES } from "../../design/designCatalog";
 
 export interface CategoryEditorProps {
   model: CatalogModel;
@@ -32,7 +33,22 @@ export default function ParameterEditor({
               >
                 {parameter.options?.map((option) => (
                   <option value={option} key={option}>
-                    {option === "yes" ? "Sim" : option === "no" ? "Não" : option}
+                    {(() => {
+                      const catalog =
+                        parameter.id === "shape"
+                          ? DESIGN_SHAPES
+                          : parameter.id === "texture"
+                          ? DESIGN_TEXTURES
+                          : parameter.id === "pattern"
+                          ? DESIGN_PATTERNS
+                          : parameter.id === "style"
+                          ? DESIGN_STYLES
+                          : null;
+                      return (
+                        catalog?.find((item) => item.id === option)?.label ??
+                        (option === "yes" ? "Sim" : option === "no" ? "Não" : option)
+                      );
+                    })()}
                   </option>
                 ))}
               </select>

@@ -1,4 +1,4 @@
-from app.schemas.catalog import ModelSpec, integer, number
+from app.schemas.catalog import ModelSpec, choice, integer, number
 
 COMMON = (
     number("height", "Altura", 150, 50, 240),
@@ -10,12 +10,18 @@ PATTERN_FIELDS = (
     integer("columns", "Repetições ao redor", 18, 6, 40),
     integer("rows", "Repetições na altura", 8, 2, 24),
 )
+DESIGN_FIELDS = (
+    choice("shape", "Forma", "gota", ("gota", "tulipa", "ampulheta", "organico", "escandinavo", "petalas", "costelas", "rattan", "croche")),
+    choice("texture", "Textura", "rattan", ("croche", "macrame", "trico", "rattan", "cestaria", "fibra_natural")),
+    choice("pattern", "Padrão", "hexagonal", ("voronoi", "colmeia", "ondas", "escamas", "hexagonal", "losangos")),
+    choice("style", "Estilo", "escandinavo", ("moderno", "escandinavo", "industrial", "minimalista", "organico")),
+)
 MODELS = (
-    ModelSpec("lamp.cylindrical", "lamps", "Abajures", "Cilíndrico", "Cúpula cilíndrica oca com parede imprimível.", COMMON),
-    ModelSpec("lamp.spiral", "lamps", "Abajures", "Espiral", "Cúpula poligonal com torção contínua.", COMMON + (integer("faces", "Faces", 10, 5, 24), number("twist", "Torção", 240, 45, 720, 15, "graus"))),
-    ModelSpec("lamp.perforated", "lamps", "Abajures", "Vazado", "Cúpula com perfurações passantes distribuídas radialmente.", COMMON + PATTERN_FIELDS),
-    ModelSpec("lamp.geometric", "lamps", "Abajures", "Geométrico", "Cúpula com perfurações circulares alternadas em padrão geométrico.", COMMON + PATTERN_FIELDS),
-    ModelSpec("lamp.honeycomb", "lamps", "Abajures", "Colmeia", "Cúpula com aberturas hexagonais passantes.", COMMON + PATTERN_FIELDS),
+    ModelSpec("lamp.cylindrical", "lamps", "Abajures", "Gota escandinava", "Abajur de perfil Gota com centro largo e transições suaves.", COMMON + DESIGN_FIELDS),
+    ModelSpec("lamp.spiral", "lamps", "Abajures", "Tulipa orgânica", "Abajur com silhueta Tulipa e torção suave entre seções.", COMMON + (integer("faces", "Faces", 10, 5, 24), number("twist", "Torção", 240, 45, 720, 15, "graus")) + DESIGN_FIELDS),
+    ModelSpec("lamp.perforated", "lamps", "Abajures", "Ampulheta vazada", "Abajur Ampulheta com perfurações passantes distribuídas radialmente.", COMMON + PATTERN_FIELDS + DESIGN_FIELDS),
+    ModelSpec("lamp.geometric", "lamps", "Abajures", "Orgânico geométrico", "Abajur orgânico com perfurações alternadas e linguagem decorativa.", COMMON + PATTERN_FIELDS + DESIGN_FIELDS),
+    ModelSpec("lamp.honeycomb", "lamps", "Abajures", "Costelas colmeia", "Abajur com nervuras e aberturas hexagonais inspiradas em colmeia.", COMMON + PATTERN_FIELDS + DESIGN_FIELDS),
 )
 
 

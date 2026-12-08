@@ -4,6 +4,8 @@ from typing import Any
 
 import cadquery as cq
 
+from app.design.profiles import VASE_PROFILE
+from app.design.contracts import validate_composed_design
 from app.cadquery.shared.geometry import (
     make_hollow_vessel,
     make_low_poly_vessel,
@@ -32,6 +34,12 @@ def generate(model_id: str, parameters: dict[str, Any]) -> cq.Workplane:
     bottom = float(parameters["bottomDiameter"])
     height = float(parameters["height"])
     wall = float(parameters["wallThickness"])
+    shape = str(parameters.get("shape", "escandinavo"))
+    texture = str(parameters.get("texture", "fibra_natural"))
+    pattern = str(parameters.get("pattern", "ondas"))
+    style = str(parameters.get("style", "escandinavo"))
+    validate_composed_design(shape, texture, pattern, style)
+
     if model_id == "vase.cylindrical":
         top = bottom = (top + bottom) / 2
     if model_id == "vase.spiral":
@@ -45,35 +53,46 @@ def generate(model_id: str, parameters: dict[str, Any]) -> cq.Workplane:
     if model_id == "vase.cachepot":
         bottom_radius = bottom / 2
         top_radius = top / 2
+        shape = "cachepot"
+        validate_composed_design(shape, texture, pattern, style)
         return make_profiled_vessel(
             height=height,
             wall_thickness=wall,
             sides=32,
             rounding=float(parameters["rounding"]),
-            outer_sections=[
-                (0, bottom_radius),
-                (height * 0.1, bottom_radius * 0.92),
-                (height * 0.76, top_radius * 0.92),
-                (height * 0.9, top_radius),
-                (height, top_radius * 1.04),
-            ],
+            outer_sections=VASE_PROFILE(shape, height, bottom_radius, top_radius),
         )
 
-    if low_poly:
-        return make_low_poly_vessel(
+    if model_id not in {"vase.spiral", "vase.faceted", "vase.low_poly", "vase.cachepot"}:
+        bottom_radius = bottom / 2
+        top_radius = top / 2
+        sides = 32 if shape in {"escandinavo", "organico", "moderno", "minimalista"} else sides
+        return make_profiled_vessel(
             height=height,
-            bottom_diameter=bottom,
-            top_diameter=top,
             wall_thickness=wall,
             sides=sides,
             rounding=float(parameters["rounding"]),
+            outer_sections=VASE_PROFILE(shape, height, bottom_radius, top_radius),
         )
-    return make_hollow_vessel(
+
+    bottom_radius = bottom / 2
+    top_radius = top / 2
+    profile_shape = shape if shape in {"escandinavo", "organico", "moderno", "geometrico", "minimalista", "cachepot"} else "escandinavo"
+    outer_sections = VASE_PROFILE(profile_shape, height, bottom_radius, top_radius)
+
+    if low_poly:
+        return make_profiled_vessel(
+            height=height,
+            wall_thickness=wall,
+            sides=max(4, sides),
+            rounding=float(parameters["rounding"]),
+            outer_sections=outer_sections,
+        )
+
+    return make_profiled_vessel(
         height=height,
-        bottom_diameter=bottom,
-        top_diameter=top,
         wall_thickness=wall,
-        sides=sides,
-        twist_degrees=twist,
+        sides=sides if sides >= 3 else 32,
         rounding=float(parameters["rounding"]),
+        outer_sections=outer_sections,
     )
