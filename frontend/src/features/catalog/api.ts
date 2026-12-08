@@ -5,6 +5,14 @@ import type {
   FilamentEstimate,
 } from "./types";
 
+export interface ExportResponse {
+  blob: Blob;
+  format: "STL" | "OBJ" | "3MF";
+  filename: string;
+  size: number;
+  generatedAt: string;
+}
+
 export interface CatalogResponse {
   categories: CatalogCategory[];
   models: CatalogModel[];
@@ -25,24 +33,26 @@ export const catalogApi = {
         body: JSON.stringify({ parameters, material, infill_percent: infillPercent }),
       },
     ),
-  generateStl: async (
+  exportModel: async (
     modelId: string,
     parameters: Record<string, number | string>,
-  ): Promise<Blob> => {
+    format: "stl" | "obj" | "3mf",
+    printer?: { width_mm: number; depth_mm: number; height_mm: number },
+  ): Promise<ExportResponse> => {
     let response: Response;
     try {
       response = await fetch(
-        `/api/catalog/models/${encodeURIComponent(modelId)}/stl`,
+        `/api/exports/models/${encodeURIComponent(modelId)}/${encodeURIComponent(format)}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ parameters }),
+          body: JSON.stringify({ parameters, printer }),
         },
       );
     } catch {
       throw new ApiError(
-        "Não foi possível conectar ao servidor de geração STL.",
+        "Não foi possível conectar ao servidor de geração de modelo.",
         0,
         "network_error",
       );
@@ -56,19 +66,24 @@ export const catalogApi = {
         body = await response.json();
       } catch {
         throw new ApiError(
-          "O servidor retornou uma resposta inválida durante a geração STL.",
+          "O servidor retornou uma resposta inválida durante a geração do modelo.",
           response.status,
           "invalid_response",
         );
       }
       throw new ApiError(
-        body.error?.message ?? "Não foi possível gerar o arquivo STL.",
+        body.error?.message ?? "Não foi possível gerar o arquivo do modelo.",
         response.status,
         body.error?.code,
         body.error?.fields,
       );
     }
 
-    return response.blob();
+    const blob = await response.blob();
+    const filename = response.headers.get("x-hbdv-file-name") ?? `download.${format}`;
+    const size = Number(response.headers.get("x-hbdv-file-size")) || blob.size;
+    const generatedAt = response.headers.get("x-hbdv-generated-at") ?? new Date().toISOString();
+
+    return { blob, format: format.toUpperCase() as "STL" | "OBJ" | "3MF", filename, size, generatedAt };
   },
 };

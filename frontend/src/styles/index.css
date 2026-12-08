@@ -905,3 +905,60 @@ input {
     transition-duration: 0.01ms !important;
   }
 }
+
+.printer-panel {
+  display: grid;
+  gap: 10px;
+}
+
+.printer-area,
+.printer-dimensions {
+  margin: 0;
+  color: #737f91;
+  font-size: 10px;
+}
+
+.printer-actions,
+.printer-export-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+
+.printer-actions button,
+.printer-form button {
+  min-height: 34px;
+  border: 1px solid #dde3e9;
+  border-radius: 8px;
+  background: #fff;
+  color: #4a5567;
+  font-size: 10px;
+}
+
+.printer-form {
+  display: grid;
+  gap: 7px;
+}
+
+.printer-form .input-control {
+  width: 100%;
+  min-height: 38px;
+}
+
+.printer-envelope-toggle {
+  margin-top: 4px;
+}
+
+.printer-export-actions {
+  grid-template-columns: 1fr;
+}
+
+.printer-export-actions .button-primary {
+  width: 100%;
+}
+
+.printer-export-success {
+  margin: 0;
+  color: #3f7651;
+  font-size: 10px;
+}

@@ -84,12 +84,16 @@ function Scene({
   wireframe,
   catalogMode,
   catalogMesh,
+  printerEnvelope,
+  showEnvelope,
   controlsRef,
 }: {
   parameters: PreviewParameters;
   wireframe: boolean;
   catalogMode: boolean;
   catalogMesh: CatalogMesh | null;
+  printerEnvelope: { width_mm: number; depth_mm: number; height_mm: number } | null;
+  showEnvelope: boolean;
   controlsRef: Ref<OrbitControlsHandle>;
 }) {
   const gridSize = Math.max(parameters.height, parameters.diameter) * 2.8;
@@ -123,6 +127,12 @@ function Scene({
           catalogMesh={catalogMesh}
         />
       </Suspense>
+      {showEnvelope && printerEnvelope && (
+        <mesh position={[0, printerEnvelope.height_mm / 2, 0]}>
+          <boxGeometry args={[printerEnvelope.width_mm, printerEnvelope.height_mm, printerEnvelope.depth_mm]} />
+          <meshBasicMaterial color="#4c79b8" transparent opacity={0.12} depthWrite={false} wireframe />
+        </mesh>
+      )}
       <OrbitControls
         ref={controlsRef}
         makeDefault
@@ -145,12 +155,16 @@ export default function ViewerCanvas({
   wireframe,
   catalogMode,
   catalogMesh,
+  printerEnvelope,
+  showEnvelope,
   controlsRef,
 }: {
   parameters: PreviewParameters;
   wireframe: boolean;
   catalogMode: boolean;
   catalogMesh: CatalogMesh | null;
+  printerEnvelope: { width_mm: number; depth_mm: number; height_mm: number } | null;
+  showEnvelope: boolean;
   controlsRef: Ref<OrbitControlsHandle>;
 }) {
   const cameraPosition: [number, number, number] = [
@@ -183,6 +197,8 @@ export default function ViewerCanvas({
         wireframe={wireframe}
         catalogMode={catalogMode}
         catalogMesh={catalogMesh}
+        printerEnvelope={printerEnvelope}
+        showEnvelope={showEnvelope}
         controlsRef={controlsRef}
       />
     </Canvas>

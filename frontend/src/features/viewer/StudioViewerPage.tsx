@@ -6,6 +6,7 @@ import ViewerCanvas, { type OrbitControlsHandle } from "./ViewerCanvas";
 import ViewerControls, { type CatalogSelection } from "./ViewerControls";
 import { usePreviewSocket } from "./websocket/usePreviewSocket";
 import type { CatalogParameters } from "../catalog/types";
+import type { PrinterSelection } from "../printers/PrinterPanel";
 import {
   DEFAULT_PREVIEW_PARAMETERS,
   type PreviewParameters,
@@ -73,6 +74,9 @@ export default function StudioViewerPage() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [isDownloadingStl, setIsDownloadingStl] = useState(false);
   const [stlDownloadError, setStlDownloadError] = useState<string | null>(null);
+  const [selectedPrinter, setSelectedPrinter] = useState<PrinterSelection | null>(null);
+  const [showEnvelope, setShowEnvelope] = useState(false);
+  const [exportState, setExportState] = useState<{ active: string | null; error: string | null; success: string | null }>({ active: null, error: null, success: null });
 
   const updateSelection = useCallback((nextSelection: CatalogSelection) => {
     setSelection(nextSelection);
@@ -123,14 +127,16 @@ export default function StudioViewerPage() {
     setStlDownloadError(null);
     setIsDownloadingStl(true);
     try {
-      const blob = await catalogApi.generateStl(
+      const exportResponse = await catalogApi.exportModel(
         selection.model.id,
         selection.parameters,
+        "stl",
+        selectedPrinter ?? undefined,
       );
-      const objectUrl = URL.createObjectURL(blob);
+      const objectUrl = URL.createObjectURL(exportResponse.blob);
       const anchor = document.createElement("a");
       anchor.href = objectUrl;
-      anchor.download = `${selection.model.id.replace(/\./g, "-")}.stl`;
+      anchor.download = exportResponse.filename;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -145,6 +151,40 @@ export default function StudioViewerPage() {
       setIsDownloadingStl(false);
     }
   }
+
+  const handleExport = async (format: "stl" | "obj" | "3mf") => {
+    if (!selection || exportState.active) return;
+    setExportState({ active: format, error: null, success: null });
+    try {
+      const exportResponse = await catalogApi.exportModel(
+        selection.model.id,
+        selection.parameters,
+        "stl",
+        selectedPrinter ?? undefined,
+      );
+      const blob = exportResponse.blob;
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = exportResponse.filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      const sizeKb = exportResponse.size / 1024;
+      setExportState({
+        active: null,
+        error: null,
+        success: `${exportResponse.format} gerado com sucesso · ${sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(2)} MB` : `${sizeKb.toFixed(1)} KB`}`,
+      });
+    } catch (cause) {
+      setExportState({
+        active: null,
+        error: cause instanceof Error ? cause.message : "Não foi possível exportar o modelo.",
+        success: null,
+      });
+    }
+  };
 
   const socketLabel =
     socket.status === "connected"
@@ -195,6 +235,12 @@ export default function StudioViewerPage() {
           onDownloadStl={() => void handleDownloadStl()}
           isDownloadingStl={isDownloadingStl}
           stlDownloadError={stlDownloadError}
+          catalogMesh={socket.generatedMesh}
+          onPrinterChange={setSelectedPrinter}
+          showEnvelope={showEnvelope}
+          onEnvelopeChange={setShowEnvelope}
+          onExport={(format) => void handleExport(format)}
+          exportState={exportState}
         />
 
         <section className="viewer-stage" aria-label="Visualizador tridimensional">
@@ -220,6 +266,8 @@ export default function StudioViewerPage() {
               wireframe={wireframe}
               catalogMode={selection !== null}
               catalogMesh={socket.generatedMesh}
+              printerEnvelope={selectedPrinter}
+              showEnvelope={showEnvelope}
               controlsRef={attachControls}
             />
             {selection && !socket.generatedMesh && socket.status === "connected" && !socket.error && (

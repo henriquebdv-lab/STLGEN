@@ -421,290 +421,45 @@ slicer. Materiais além de PLA e PETG são rejeitados pela API.
   paredes, perímetro, fluxo, retração e gastos reais dependem de um perfil de
   slicer.
 
-## Contratos de composição
+## Fase 6 — exportação e área de impressão implementadas
 
-### Modelo, textura e padrão
+A Fase 6 implementa exportação STL, OBJ e 3MF a partir da mesma geometria
+paramétrica validada. Os arquivos são armazenados em `data/exports/` e reutilizados
+por uma chave SHA-256 baseada em categoria, modelo, parâmetros, versão do gerador
+e formato.
 
-Uma composição é a união de referências versionadas, não um novo gerador:
+O backend disponibiliza os endpoints:
 
-```text
-Composition
-├── schema_version
-├── model: { id, version, parameters }
-├── texture: { id, version, parameters } | null
-├── pattern: { id, version, parameters } | null
-├── material
-├── color_regions[]
-├── printer_profile | null
-└── options: { preview_quality, manufacturing_mode }
-```
+- `POST /api/exports/models/<model_id>/stl`
+- `POST /api/exports/models/<model_id>/obj`
+- `POST /api/exports/models/<model_id>/3mf`
 
-IDs são estáveis e independentes do nome exibido. Os parâmetros de cada
-referência são validados contra seu schema versionado, com unidade, intervalo,
-valor padrão e compatibilidade explícitos. Uma composição inválida ou uma
-combinação incompatível deve retornar erros de validação tipados; não deve
-silenciosamente omitir textura, padrão ou região.
+Cada exportação retorna o arquivo como download e informa nos headers nome,
+formato, tamanho, data de geração e dimensões finais X/Y/Z. Um perfil de
+impressora pode ser enviado na requisição; limites excedidos são advertidos sem
+bloquear a exportação.
 
-**Modelo** descreve a forma-base e seus parâmetros dimensionais. **Padrão**
-descreve uma distribuição espacial/motivo — por exemplo, a malha Voronoi,
-hexagonal ou de escamas. **Textura** descreve o tratamento superficial e a
-geometria repetitiva/física — por exemplo, a construção de crochê, rattan ou
-corda e seus parâmetros. O compositor recebe as três descrições e coordena as
-operações compartilhadas. Assim, vaso cilíndrico + crochê + Voronoi não requer
-um modelo ou gerador composto novo.
+Cada usuário pode criar, editar, remover e selecionar uma impressora padrão.
+O perfil padrão inicial é o SparkX i7 com área útil de 220 x 220 x 250 mm.
+A API de impressoras usa `GET/POST /api/printers`, `PUT/DELETE
+/api/printers/<id>` e `POST /api/printers/<id>/default`. O visualizador mostra
+área máxima, dimensões finais da peça, alerta de excedente e um envelope 3D
+transparente opcional.
 
-Cada modelo declara capacidades geométricas e de fabricação. Cada textura
-declara capacidades requeridas e efeitos (visual, físico ou ambos); cada padrão
-declara domínio e parâmetros. O resolvedor valida a compatibilidade das
-capacidades antes de gerar. Isso permite oferecer uma textura a qualquer modelo
-compatível sem prometer combinações que não possam gerar geometria imprimível.
+### Validação da Fase 6
 
-### Texturas paramétricas e biblioteca de padrões
+- Backend: 84 testes aprovados.
+- Frontend: 3 testes Vitest aprovados e build de produção aprovado.
+- Cobertura: geração STL/OBJ/3MF, reutilização de cache, perfil SparkX i7,
+  CRUD de impressoras e aviso de área excedida.
+- Limitação: 3MF é gerado como pacote básico compatível com uma única malha;
+  atribuição regional/multicor e metadados avançados ficam fora desta fase.
 
-Texturas são mantidas em `backend/app/cadquery/textures/`, registradas como
-definições independentes e selecionáveis pelo frontend em
-`frontend/src/features/textures/`. A arquitetura prevê:
+## Próxima etapa
 
-- Lisa
-- Estrias Verticais e Estrias Horizontais
-- Ondulada e Espiral
-- Colmeia, Hexagonal e Losangos
-- Escamas e Voronoi
-- Crochê, Tricô e Macramê
-- Cestaria, Rattan e Fibra Natural
-- Corda e Trama Náutica
-- Geométrica Moderna
-
-Padrões espaciais têm biblioteca própria em `backend/app/cadquery/patterns/` e
-seleção em `frontend/src/features/patterns/`:
-
-- Voronoi, Colmeia, Escamas e Hexagonal
-- Ondas, Losangos e Geométricos
-
-Cada textura e padrão registra schema próprio; não se presume um conjunto único
-de controles. Exemplos de parâmetros de Crochê incluem profundidade, escala,
-repetição horizontal/vertical e suavização. Voronoi define quantidade de células,
-profundidade, suavização e escala. Schemas descrevem também limites seguros,
-unidades, defaults e versão, permitindo gerar formulários a partir de dados.
-
-Alguns rótulos, como Colmeia, Losangos e Escamas, aparecem nas duas bibliotecas
-porque descrevem tanto uma topologia de distribuição quanto uma textura física
-aplicada por essa topologia. IDs com namespaces e capacidades mantêm os dois papéis
-distintos; uma implementação de padrão pode ser reutilizada pela textura em vez
-de duplicada.
-
-Separar bibliotecas permite compor um motivo com uma técnica de superfície sem
-duplicar variantes de modelo. A textura pode usar um padrão como campo de
-distribuição; ambos permanecem componentes independentes da composição e do
-cache.
-
-### Multicor e materiais regionais
-
-O contrato de `color_regions[]` descreve regiões identificáveis do modelo,
-referência de material, slot de paleta e regra de atribuição geométrica.
-`backend/app/services/multicolor/` valida e particiona as regiões; o editor e
-visualizador ficam em `frontend/src/features/multicolor/`. O limite inicial de
-interface e composição é de quatro cores, com capacidade de schema até dezesseis.
-Limites efetivamente disponíveis dependem do perfil e do formato de exportação.
-
-Uma região não é simplesmente um hex color: material, região geométrica, slot de
-filamento e metadados de exportação são informações distintas. Um contrato de
-adaptador desacopla o domínio de integrações futuras com CFS Lite, Bambu AMS ou
-sistemas equivalentes. A integração de hardware não faz parte da fase de
-arquitetura nem pressupõe acesso direto ao equipamento.
-
-### Coleções comerciais
-
-Uma coleção agrupa referências a modelos, texturas, materiais e presets, além de
-metadados de apresentação, ordenação, visibilidade e propriedade. Serviços em
-`backend/app/services/collections/` e interfaces em
-`frontend/src/features/collections/` gerem as coleções, sem copiar geometrias ou
-definições.
-
-Exemplos: Linha Crochê, Linha Escandinava, Linha Rattan, Linha Gamer, Linha Kids
-e Linha Escritório. A autorização diferencia conteúdo global publicado de
-coleções privadas ou comerciais; licenciamento e publicação serão regras de
-domínio, não um filtro visual no frontend.
-
-### Presets
-
-Um preset reutilizável referencia IDs e versões de modelo, textura e padrão,
-valores de parâmetros, material e opcionalmente configuração de regiões de cor.
-É validado contra os schemas atuais antes de ser aplicado. Referências removidas
-ou incompatíveis produzem um estado de migração explícito; não alteram o preset
-silenciosamente.
-
-## Pipeline CadQuery, preview e cache incremental
-
-O pipeline conceitual em `services` orquestra operações, enquanto as
-implementações geométricas ficam em `cadquery`:
-
-1. Resolver IDs/versões e validar a composição e compatibilidade.
-2. Gerar ou recuperar do cache a geometria-base do modelo.
-3. Gerar ou recuperar o campo de padrão, quando presente.
-4. Aplicar tratamento da textura à superfície/corpo compatível.
-5. Particionar regiões multicor, quando definidas.
-6. Produzir malha para preview e métricas de impressão.
-7. Validar o sólido final e exportar o formato solicitado.
-
-O fluxo é representado por estágios com dependências. Uma chave de cache inclui
-ID e versão do algoritmo, parâmetros normalizados, versão do schema e qualidade
-do artefato. Chaves downstream incluem as chaves dos estágios upstream. Trocar
-apenas textura invalida o estágio de textura, os resultados que dependem dele
-(malha final, validação e exportação), mas preserva a geometria-base. Alterar
-apenas apresentação visual não invalida a geometria de fabricação. Trocar modelo
-invalida os estágios dependentes da forma-base.
-
-Artefatos intermediários são imutáveis e identificados por conteúdo. Cache é
-descartável em `data/cache/`; `data/meshes/` guarda apenas malhas finais
-referenciadas por projetos se a política de persistência exigir. `data/exports/`
-não é cache e nunca deve ser apagado pela limpeza de cache. STL é formato sem
-semântica de materiais/regiões; a estratégia multicor precisa preservar
-atribuição por corpo/região em formatos que suportem essa informação.
-
-## Operações CadQuery compartilhadas
-
-`backend/app/cadquery/shared/` é o único local para primitivas e utilidades
-geométricas transversais: `booleans/`, `geometry/`, `fillets/`, `chamfers/`,
-`deformations/`, `texturization/`, `threads/`, `mesh/`, `optimization/` e
-`validation/`. Geradores de categoria compõem essas operações, não as copiam.
-Roscas e encaixes permanecem nesse núcleo compartilhado para compatibilidade
-entre modelos.
-
-Geradores por categoria cuidam da topologia específica do produto; um catálogo
-de definições parametrizadas descreve modelos individuais. Não será criado um
-arquivo de gerador por modelo quando uma família puder ser descrita por esquema e
-algoritmo comum.
-
-## Atualização em tempo real
-
-HTTP permanece responsável por leitura/escrita convencional, autenticação,
-catálogos e downloads. WebSocket em `app/websocket/` e
-`api/routes/websocket/` transporta eventos de preview e progresso. Eventos
-possuem versão do contrato, usuário/projeto/sessão autorizados, `request_id`,
-`revision`, delta validado e estado resultante; respostas incluem revisão,
-estágio, artefato/cache utilizado e erro tipado quando houver.
-
-Mudanças são coalescidas por sessão; revisões antigas podem ser canceladas e não
-podem substituir resultado mais recente. O backend comunica progresso e
-referências de malha/artefato, em vez de transmitir STL inteiro em mensagens
-WebSocket. A reconexão recupera estado pela revisão ou solicita um snapshot.
-Sessões, salas e eventos sempre são verificados no servidor, nunca confiados
-apenas ao identificador enviado pelo cliente.
-
-## Validação de impressão e estimativas
-
-`backend/app/services/validation/`, endpoint de validação e
-`frontend/src/features/validation/` são preparados para analisar a geometria
-final e o perfil de impressora. Resultados versionados incluem, conforme
-suportado pelo algoritmo:
-
-- espessura mínima e áreas de contato mínimas;
-- ilhas/desconexões e componentes não ancorados;
-- overhang e bridges;
-- envelope e área máxima de impressão;
-- volume, peso, tempo e custo estimados;
-- avisos, severidade, referência geométrica e versão do validador.
-
-Estimativas distinguem hipótese e medição: tempo/custo dependem de parâmetros
-reais de fatiamento, material, perfil e preço. O sistema não deve apresentar
-estimativas geométricas como resultado de um slicer quando nenhum slicer foi
-executado. Validação ocorre sobre a geometria fabricável final, não apenas sobre
-a malha de visualização.
-
-## Responsabilidades dos módulos
-
-### Backend
-
-- `api/routes/`: contratos HTTP e conexão WebSocket; validação de transporte e
-  delegação a casos de uso, sem construção direta de sólidos nas rotas.
-- `core/`, `db/`, `models/`, `schemas/`: configuração, persistência SQLAlchemy/
-  SQLite, entidades e contratos persistidos/transportados.
-- `catalog/definitions/`: registros versionados de modelos, texturas, padrões e
-  coleções; descobertos por registries tipados, sem dependência de uma tabela ou
-  pasta exclusiva por item.
-- `services/catalog/`: regras por categoria. `services/textures/`,
-  `patterns/`, `multicolor/`, `collections/`, `presets/`, `validation/`,
-  `cache/` e `mesh/` orquestram funcionalidades transversais.
-- `cadquery/generators/`: construção apenas da geometria-base própria de cada
-  família de produto.
-- `cadquery/textures/` e `cadquery/patterns/`: operações composáveis e
-  independentes do catálogo de modelos.
-- `cadquery/shared/`: booleanos, arredondamentos, filetes, chamfers, deformações,
-  texturização, roscas, geração/otimização de malha e validação geométrica,
-  reutilizados por todas as categorias.
-- `cache/`: leitura/escrita e invalidação por estágio; não contém regras de
-  catálogo nem é a única fonte dos dados de projetos.
-- `websocket/`: autenticação de conexão, salas, protocolo versionado,
-  coalescência, cancelamento e publicação de estado/progresso.
-- `tests/`: testes unitários de contratos, geradores e serviços; integração de
-  HTTP, persistência, cache e WebSocket.
-
-### Frontend
-
-- `features/catalog/categories/`: seletores e formulários específicos por
-  família, não centenas de telas independentes por SKU.
-- `features/textures/` e `features/patterns/`: seleção e parâmetros gerados pelos
-  schemas; controles não incorporam regras CadQuery.
-- `features/viewer/`: React Three Fiber, câmera, grade, iluminação, wireframe,
-  gestão/atualização de malha e estados de carregamento/erro.
-- `features/multicolor/`: edição de regiões, slots e materiais com limite de
-  quatro cores no fluxo inicial e schema compatível com dezesseis.
-- `features/collections/` e `features/presets/`: navegação e reaproveitamento de
-  referências, sem cópia de ativos.
-- `features/validation/`: apresentação de avisos e estimativas com indicação de
-  qualidade/origem.
-- `api/`, `types/`, `stores/`, `hooks/`, `utils/`: transporte, contratos
-  versionados, estado de edição e utilidades compartilhadas.
-
-## Escala do catálogo
-
-Alvos de capacidade sem alteração estrutural:
-
-| Ativo | Volume previsto | Estratégia |
-|---|---:|---|
-| Modelos | 500+ | Definições versionadas por IDs e famílias de geradores |
-| Texturas | 200+ | Registry independente e schemas de parâmetros por textura |
-| Presets | 1.000+ | Registros persistidos que referenciam ativos por ID/versão |
-| Coleções | 100+ | Agrupamentos de referências com política de acesso |
-
-O produto cartesiano de modelos, texturas e padrões não será pré-gerado como
-catálogo. Combinações válidas são resolvidas sob demanda por capacidades e
-validações, e artefatos resultantes reutilizam cache incremental. SQLite deve
-acompanhar esses volumes de metadados no início; o dimensionamento de concorrência,
-consultas e tráfego será medido, sem assumir que volume de registros, sozinho,
-exige troca imediata de banco.
-
-## Persistência e arquivos
-
-SQLite gerido por SQLAlchemy é destinado a metadados, contas, projetos,
-configurações, referências de artefatos, presets e coleções. Conteúdo binário de
-cache, malhas, uploads e exportações fica em volumes de arquivos separados.
-`data/cache/` é descartável; `data/meshes/`, `data/exports/` e uploads seguem
-políticas próprias de persistência, autorização, quota e retenção.
-
-`data/fonts/` contém somente fontes autorizadas e instaladas pelo operador. Texto
-3D usa fontes conhecidas; uploads de fontes não são executados nem confiados por
-padrão. SVG passa por validação de tamanho, parsing de elementos permitidos e
-normalização antes de chegar ao CadQuery.
-
-Segredos, chaves JWT e credenciais SMTP vêm do ambiente/secrets de implantação,
-nunca do repositório. Recuperação de senha usa tokens de uso único, expiração e
-resposta pública que não revela se uma conta existe; esse fluxo está
-implementado na Fase 2.
-
-## Infraestrutura e execução
-
-`compose.yaml` descreverá backend Flask/Gunicorn, frontend React/Vite e volumes
-persistentes. A topologia de WebSocket deve selecionar explicitamente o servidor
-e worker compatíveis; a API de transporte fica atrás de adaptador para permitir
-evolução sem acoplar serviços de domínio a uma biblioteca. Geração CadQuery
-pesada deverá ser executada em unidades de trabalho canceláveis e limitadas,
-separadas da thread de conexão. Se houver múltiplas réplicas, cache, jobs e
-salas WebSocket precisarão de coordenação compartilhada.
-
-Stack prevista: Python 3.12, Flask, SQLAlchemy, SQLite, CadQuery, Gunicorn;
-React, Vite, Three.js, React Three Fiber e Tailwind CSS; Docker e Docker Compose.
+As Fases 2 a 6 estão concluídas. A Fase 7 não foi iniciada e dependerá de
+autorização do usuário para definir seu escopo entre persistência de projetos,
+perfis avançados de slicer, texturas/padrões, multicor ou implantação Docker.
 
 ## Justificativa das adições desta revisão
 

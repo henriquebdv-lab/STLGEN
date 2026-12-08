@@ -442,10 +442,14 @@ def mesh_payload(
     )
     if not vertices or not triangles:
         raise GeometryError("Não foi possível triangular a geometria gerada.")
+    bounds = workplane.val().BoundingBox()
     return {
         "vertices": [[vertex.x, vertex.y, vertex.z] for vertex in vertices],
         "triangles": [list(triangle) for triangle in triangles],
         "volume_mm3": workplane.val().Volume(),
+        "width_mm": bounds.xlen,
+        "depth_mm": bounds.ylen,
+        "height_mm": bounds.zlen,
     }
 
 

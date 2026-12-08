@@ -8,9 +8,11 @@ import OrganizersCategory from "../catalog/categories/OrganizersCategory";
 import SupportsCategory from "../catalog/categories/SupportsCategory";
 import TraysCategory from "../catalog/categories/TraysCategory";
 import VasesCategory from "../catalog/categories/VasesCategory";
+import PrinterPanel, { type PrinterSelection } from "../printers/PrinterPanel";
 import type {
   CatalogCategory,
   CatalogModel,
+  CatalogMesh,
   CatalogParameters,
   FilamentEstimate,
 } from "../catalog/types";
@@ -44,6 +46,12 @@ export default function ViewerControls({
   onDownloadStl,
   isDownloadingStl,
   stlDownloadError,
+  catalogMesh,
+  onPrinterChange,
+  showEnvelope,
+  onEnvelopeChange,
+  onExport,
+  exportState,
 }: {
   onSelectionChange: (selection: CatalogSelection) => void;
   wireframe: boolean;
@@ -51,6 +59,12 @@ export default function ViewerControls({
   onDownloadStl: () => void;
   isDownloadingStl: boolean;
   stlDownloadError: string | null;
+  catalogMesh: CatalogMesh | null;
+  onPrinterChange: (printer: PrinterSelection) => void;
+  showEnvelope: boolean;
+  onEnvelopeChange: (value: boolean) => void;
+  onExport: (format: "stl" | "obj" | "3mf") => void;
+  exportState: { active: string | null; error: string | null; success: string | null };
 }) {
   const [categories, setCategories] = useState<CatalogCategory[]>([]);
   const [selection, setSelection] = useState<CatalogSelection | null>(null);
@@ -281,6 +295,16 @@ export default function ViewerControls({
       >
         {isDownloadingStl ? "Gerando STL…" : "Gerar e baixar STL"}
       </button>
+
+      <div className="viewer-divider" />
+      <PrinterPanel
+        onPrinterChange={onPrinterChange}
+        showEnvelope={showEnvelope}
+        onEnvelopeChange={onEnvelopeChange}
+        onExport={onExport}
+        exportState={exportState}
+        mesh={catalogMesh}
+      />
     </aside>
   );
 }

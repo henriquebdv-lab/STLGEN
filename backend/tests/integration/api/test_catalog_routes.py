@@ -108,3 +108,57 @@ def test_catalog_generation_rejects_untrusted_origins(client):
 
     assert response.status_code == 403
     assert response.json["error"]["code"] == "origin_not_allowed"
+
+
+def test_printer_crud_and_sparkx_default(client):
+    assert register(client).status_code == 201
+
+    response = client.get("/api/printers")
+    assert response.status_code == 200
+    assert response.json["printers"][0]["name"] == "SparkX i7"
+
+    created = client.post(
+        "/api/printers",
+        json={
+            "name": "Workbench",
+            "width_mm": 300,
+            "depth_mm": 300,
+            "height_mm": 400,
+        },
+    )
+    assert created.status_code == 201
+    printer_id = created.json["printer"]["id"]
+
+    updated = client.put(
+        f"/api/printers/{printer_id}",
+        json={
+            "name": "Workbench Pro",
+            "width_mm": 320,
+            "depth_mm": 320,
+            "height_mm": 420,
+        },
+    )
+    assert updated.status_code == 200
+
+    default = client.post(f"/api/printers/{printer_id}/default", json={})
+    assert default.status_code == 200
+
+    removed = client.delete(f"/api/printers/{printer_id}", json={})
+    assert removed.status_code == 200
+
+
+def test_phase6_exports_all_formats_and_includes_printer_warning(client):
+    assert register(client).status_code == 201
+
+    for format_name in ("stl", "obj", "3mf"):
+        response = client.post(
+            f"/api/exports/models/vase.cylindrical/{format_name}",
+            json={
+                "parameters": {},
+                "printer": {"width_mm": 10, "depth_mm": 10, "height_mm": 10},
+            },
+        )
+        assert response.status_code == 200
+        assert response.headers["X-HBDV-Format"] == format_name.upper()
+        assert response.headers["X-HBDV-Printer-Exceeded"] == "true"
+        assert len(response.data) > 84

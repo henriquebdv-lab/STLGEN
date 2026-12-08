@@ -33,6 +33,9 @@ export interface CatalogMesh {
   vertices: [number, number, number][];
   triangles: [number, number, number][];
   volume_mm3: number;
+  width_mm?: number;
+  depth_mm?: number;
+  height_mm?: number;
 }
 
 export interface FilamentEstimate {

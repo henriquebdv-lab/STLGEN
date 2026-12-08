@@ -5,6 +5,8 @@ from flask_cors import CORS
 
 from app.api.routes.auth.routes import auth_bp
 from app.api.routes.catalog.routes import catalog_bp
+from app.api.routes.exports.routes import exports_bp
+from app.api.routes.printers.routes import printers_bp
 from app.api.routes.websocket import register_websocket
 from app.core.config import Config
 from app.db.database import Database
@@ -42,7 +44,7 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
     app.extensions["hbdv_database"] = database
 
     origins = app.config["CORS_ORIGINS"]
-    CORS(app, resources={r"/api/*": {"origins": origins}}, supports_credentials=True)
+    CORS(app, resources={r"/api/*": {"origins": origins}}, supports_credentials=True, expose_headers=["X-HBDV-Format", "X-HBDV-File-Name", "X-HBDV-File-Size", "X-HBDV-Generated-At", "X-HBDV-Width-MM", "X-HBDV-Depth-MM", "X-HBDV-Height-MM", "X-HBDV-Printer-Exceeded"])
     register_websocket(app)
 
     @app.before_request
@@ -54,8 +56,10 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
             "DELETE",
         }
         catalog_mutation = request.path.startswith("/api/catalog/") and request.method == "POST"
+        export_mutation = request.path.startswith("/api/exports/") and request.method == "POST"
+        printer_mutation = request.path.startswith("/api/printers") and request.method in {"POST", "PUT", "DELETE"}
         if (
-            auth_mutation or catalog_mutation
+            auth_mutation or catalog_mutation or export_mutation or printer_mutation
         ):
             origin = request.headers.get("Origin")
             if origin and origin not in app.config["CORS_ORIGINS"]:
@@ -78,6 +82,8 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
 
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(catalog_bp, url_prefix="/api/catalog")
+    app.register_blueprint(exports_bp, url_prefix="/api/exports")
+    app.register_blueprint(printers_bp, url_prefix="/api/printers")
 
     @app.get("/api/health")
     def health() -> tuple[Any, int]:
