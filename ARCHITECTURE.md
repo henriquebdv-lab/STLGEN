@@ -454,6 +454,7 @@ transparente opcional.
   CRUD de impressoras e aviso de área excedida.
 - Limitação: 3MF é gerado como pacote básico compatível com uma única malha;
   atribuição regional/multicor e metadados avançados ficam fora desta fase.
+- Entrega Git: commit `b4a43f6` enviado para `main` no GitHub.
 
 ## Próxima etapa
 
