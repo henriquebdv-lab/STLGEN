@@ -6,6 +6,7 @@ from flask_socketio import SocketIO, emit
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.cadquery.shared.geometry import GeometryError, mesh_payload
+from app.design.resolution import ResolutionError, resolve_profile
 from app.schemas.catalog import CatalogValidationError
 from app.schemas.catalog_preview import (
     CatalogPreviewPayloadError,
@@ -147,9 +148,16 @@ def receive_catalog_preview(payload: Any) -> None:
     try:
         update = parse_catalog_preview(payload)
         model_id = update["model_id"]
-        spec, parameters, workplane = generate_model(model_id, update["parameters"])
-        mesh = mesh_payload(workplane)
-    except CatalogPreviewPayloadError as error:
+        resolution_profile = resolve_profile(update["preview_resolution"], "medium")
+        preview_payload = {**update["parameters"], "resolution_segments": resolution_profile.segments}
+        spec, parameters, workplane = generate_model(model_id, preview_payload)
+        mesh = mesh_payload(
+            workplane,
+            linear_tolerance=resolution_profile.linear_tolerance,
+            angular_tolerance=resolution_profile.angular_tolerance,
+            resolution_segments=resolution_profile.segments,
+        )
+    except (CatalogPreviewPayloadError, ResolutionError) as error:
         _emit_catalog_rejection(str(error), request_id=request_id, revision=revision)
         return
     except CatalogModelNotFound as error:

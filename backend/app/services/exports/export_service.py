@@ -10,6 +10,7 @@ from pathlib import Path
 import cadquery as cq
 
 from app.cadquery.shared.geometry import GeometryError, validate_solid
+from app.design.resolution import ResolutionError, resolve_profile
 from app.schemas.catalog import CatalogValidationError
 from app.services.catalog.registry import generate_model
 from app.services.exports.exporters import (
@@ -46,6 +47,7 @@ class ExportResult:
     depth_mm: float = 0.0
     height_mm: float = 0.0
     printer_exceeded: bool = False
+    resolution_segments: int = 128
 
 
 def export_cache_root() -> Path:
@@ -102,6 +104,7 @@ class ExportService:
         parameters: dict,
         format_name: str,
         printer: dict | None = None,
+        export_resolution: int | str | None = None,
     ) -> ExportResult:
         normalized_format = format_name.lower().strip()
         exporter = EXPORTERS.get(normalized_format)
@@ -111,7 +114,13 @@ class ExportService:
                 {"format": "Use STL, OBJ ou 3MF."},
             )
 
-        spec, validated_parameters, workplane = generate_model(model_id, parameters)
+        try:
+            resolution_profile = resolve_profile(export_resolution, "high")
+        except ResolutionError as error:
+            raise ExportValidationError(str(error), {"export_resolution": str(error)}) from error
+
+        export_payload = {**parameters, "resolution_segments": resolution_profile.segments}
+        spec, validated_parameters, workplane = generate_model(model_id, export_payload)
         self._validate_geometry(workplane, validated_parameters)
         bounds = workplane.val().BoundingBox()
         width_mm = float(bounds.xlen)
@@ -125,14 +134,15 @@ class ExportService:
                 or height_mm > float(printer["height_mm"])
             )
 
-        key = cache_key(spec.category, spec.id, validated_parameters, normalized_format)
+        cache_parameters = {**validated_parameters, "resolution_segments": resolution_profile.segments}
+        key = cache_key(spec.category, spec.id, cache_parameters, normalized_format)
         cache_path = self.cache_root / f"{key}.{exporter.extension}"
         if cache_path.is_file():
             data = cache_path.read_bytes()
             generated_at = datetime.fromtimestamp(cache_path.stat().st_mtime, timezone.utc).isoformat()
         else:
             try:
-                data = exporter.export(workplane)
+                data = exporter.export(workplane, resolution_profile)
             except ExportFormatError as error:
                 raise ExportValidationError(str(error), {"mesh": str(error)}) from error
             cache_path.write_bytes(data)
@@ -149,4 +159,5 @@ class ExportService:
             depth_mm=depth_mm,
             height_mm=height_mm,
             printer_exceeded=printer_exceeded,
+            resolution_segments=resolution_profile.segments,
         )

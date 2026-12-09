@@ -435,6 +435,7 @@ def mesh_payload(
     *,
     linear_tolerance: float = 0.5,
     angular_tolerance: float = 0.2,
+    resolution_segments: int | None = None,
 ) -> dict[str, Any]:
     validate_solid(workplane)
     vertices, triangles = workplane.val().tessellate(
@@ -450,6 +451,7 @@ def mesh_payload(
         "width_mm": bounds.xlen,
         "depth_mm": bounds.ylen,
         "height_mm": bounds.zlen,
+        "resolution_segments": resolution_segments,
     }
 
 

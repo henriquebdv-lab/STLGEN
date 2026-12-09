@@ -64,7 +64,13 @@ def _download(model_id: str, format_name: str):
             selected_printer = printer.public_data()
 
     try:
-        result = export_service.export(model_id, body["parameters"], format_name, selected_printer)
+        result = export_service.export(
+            model_id,
+            body["parameters"],
+            format_name,
+            selected_printer,
+            body.get("export_resolution", "high"),
+        )
     except CatalogModelNotFound as error:
         return _error("model_not_found", str(error), 404)
     except CatalogValidationError as error:
@@ -92,6 +98,7 @@ def _download(model_id: str, format_name: str):
     response.headers["X-HBDV-Depth-MM"] = f"{result.depth_mm:.3f}"
     response.headers["X-HBDV-Height-MM"] = f"{result.height_mm:.3f}"
     response.headers["X-HBDV-Printer-Exceeded"] = "true" if result.printer_exceeded else "false"
+    response.headers["X-HBDV-Resolution-Segments"] = str(result.resolution_segments)
     return response
 
 

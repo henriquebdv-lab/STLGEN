@@ -73,6 +73,13 @@ export default function AccountPage() {
           >
             Abrir visualizador 3D
           </button>
+          <button
+            type="button"
+            className="button-secondary mt-6 mr-3"
+            onClick={() => navigate("/library")}
+          >
+            Meus Projetos e Presets
+          </button>
         </div>
       </section>
     </main>

@@ -11,6 +11,7 @@ from app.cadquery.shared.geometry import (
     make_low_poly_vessel,
     make_profiled_vessel,
 )
+from app.design.resolution import resolve_segments
 
 
 MODEL_VARIANTS = {
@@ -39,6 +40,8 @@ def generate(model_id: str, parameters: dict[str, Any]) -> cq.Workplane:
     pattern = str(parameters.get("pattern", "ondas"))
     style = str(parameters.get("style", "escandinavo"))
     validate_composed_design(shape, texture, pattern, style)
+
+    resolution_segments = resolve_segments(parameters.get("resolution_segments", 64), 64)
 
     if model_id == "vase.cylindrical":
         top = bottom = (top + bottom) / 2
@@ -84,15 +87,17 @@ def generate(model_id: str, parameters: dict[str, Any]) -> cq.Workplane:
         return make_profiled_vessel(
             height=height,
             wall_thickness=wall,
-            sides=max(4, sides),
+            sides=max(4, min(sides, 32)),
             rounding=float(parameters["rounding"]),
             outer_sections=outer_sections,
         )
 
-    return make_profiled_vessel(
+    return make_hollow_vessel(
         height=height,
+        bottom_diameter=bottom,
+        top_diameter=top,
         wall_thickness=wall,
-        sides=sides if sides >= 3 else 32,
+        sides=max(3, min(sides, resolution_segments, 32)),
+        twist_degrees=twist,
         rounding=float(parameters["rounding"]),
-        outer_sections=outer_sections,
     )

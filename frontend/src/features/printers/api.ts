@@ -26,4 +26,6 @@ export const printersApi = {
     apiRequest<{ message: string }>(`/printers/${id}`, { method: "DELETE", body: "{}" }),
   setDefault: (id: number) =>
     apiRequest<{ printer: PrinterProfile }>(`/printers/${id}/default`, { method: "POST", body: "{}" }),
+  duplicate: (id: number) =>
+    apiRequest<{ printer: PrinterProfile }>(`/printers/${id}/duplicate`, { method: "POST", body: "{}" }),
 };

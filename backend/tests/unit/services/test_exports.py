@@ -52,3 +52,12 @@ def test_export_detects_printer_area_exceeded():
             {"width_mm": 10, "depth_mm": 10, "height_mm": 10},
         )
         assert result.printer_exceeded is True
+
+
+def test_export_cache_changes_by_resolution():
+    from app.services.exports.export_service import cache_key
+
+    base = {"height": 120}
+    low = cache_key("vases", "vase.cylindrical", {**base, "resolution_segments": 32}, "stl")
+    high = cache_key("vases", "vase.cylindrical", {**base, "resolution_segments": 128}, "stl")
+    assert low != high

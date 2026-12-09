@@ -68,7 +68,14 @@ def generate_model(
     model_id: str, payload: object
 ) -> tuple[ModelSpec, dict[str, float | int | str], cq.Workplane]:
     spec = get_model_spec(model_id)
-    parameters = validate_parameters(spec, payload)
+    internal_resolution = None
+    catalog_payload = payload
+    if isinstance(payload, dict) and "resolution_segments" in payload:
+        catalog_payload = {
+            key: value for key, value in payload.items() if key != "resolution_segments"
+        }
+        internal_resolution = payload["resolution_segments"]
+    parameters = validate_parameters(spec, catalog_payload)
     if (
         spec.category == "lamps"
         and int(parameters.get("columns", 0)) * int(parameters.get("rows", 0)) > 320
@@ -77,6 +84,8 @@ def generate_model(
             "O padrão do abajur pode conter no máximo 320 aberturas.",
             {"columns": "Reduza a quantidade total de aberturas."},
         )
+    if internal_resolution is not None:
+        parameters["resolution_segments"] = internal_resolution
     generator = _CATEGORY_SERVICES[spec.category]
     return spec, parameters, generator(model_id, parameters)
 

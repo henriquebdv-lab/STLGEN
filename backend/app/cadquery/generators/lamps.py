@@ -7,7 +7,9 @@ import cadquery as cq
 
 from app.cadquery.shared.geometry import make_profiled_vessel, validate_solid
 from app.design.contracts import validate_composed_design
+from app.design.fixtures import apply_lamp_fixture
 from app.design.profiles import LAMP_PROFILE
+from app.design.resolution import resolve_segments
 
 
 def _perforated_shell(
@@ -21,12 +23,13 @@ def _perforated_shell(
     hexagonal: bool,
     geometric: bool = False,
     shape: str = "escandinavo",
+    resolution_segments: int = 64,
 ) -> cq.Workplane:
     sections = LAMP_PROFILE(shape, height, diameter / 2, diameter * 0.58)
     shell = make_profiled_vessel(
         height=height,
         wall_thickness=wall,
-        sides=32,
+        sides=resolution_segments,
         base_thickness=max(wall, 2.4),
         outer_sections=sections,
     )
@@ -90,21 +93,23 @@ def generate(model_id: str, parameters: dict[str, Any]) -> cq.Workplane:
     validate_composed_design(shape, texture, pattern, style)
 
     outer_sections = LAMP_PROFILE(shape, height, diameter / 2, diameter * 0.58)
+    resolution_segments = resolve_segments(parameters.get("resolution_segments", 64), 64)
 
+    result: cq.Workplane
     if model_id in {"lamp.cylindrical", "lamp.spiral"}:
-        sides = int(parameters.get("faces", 32))
+        sides = max(int(parameters.get("faces", 32)), resolution_segments)
         if model_id == "lamp.spiral":
             twist = float(parameters.get("twist", 240))
-            sides = max(12, min(32, int(twist / 20)))
-        return make_profiled_vessel(
+            sides = max(resolution_segments, max(12, min(32, int(twist / 20))))
+        result = make_profiled_vessel(
             height=height,
             wall_thickness=wall,
             sides=sides,
             base_thickness=max(wall, 2.4),
             outer_sections=outer_sections,
         )
-    if model_id == "lamp.perforated":
-        return _perforated_shell(
+    elif model_id == "lamp.perforated":
+        result = _perforated_shell(
             height=height,
             diameter=diameter,
             wall=wall,
@@ -114,9 +119,10 @@ def generate(model_id: str, parameters: dict[str, Any]) -> cq.Workplane:
             hexagonal=False,
             geometric=True,
             shape=shape,
+            resolution_segments=resolution_segments,
         )
-    if model_id == "lamp.geometric":
-        return _perforated_shell(
+    elif model_id == "lamp.geometric":
+        result = _perforated_shell(
             height=height,
             diameter=diameter,
             wall=wall,
@@ -125,9 +131,10 @@ def generate(model_id: str, parameters: dict[str, Any]) -> cq.Workplane:
             rows=int(parameters["rows"]),
             hexagonal=False,
             shape=shape,
+            resolution_segments=resolution_segments,
         )
-    if model_id == "lamp.honeycomb":
-        return _perforated_shell(
+    elif model_id == "lamp.honeycomb":
+        result = _perforated_shell(
             height=height,
             diameter=diameter,
             wall=wall,
@@ -136,5 +143,9 @@ def generate(model_id: str, parameters: dict[str, Any]) -> cq.Workplane:
             rows=int(parameters["rows"]),
             hexagonal=True,
             shape=shape,
+            resolution_segments=resolution_segments,
         )
-    raise ValueError(f"Modelo de abajur desconhecido: {model_id}.")
+    else:
+        raise ValueError(f"Modelo de abajur desconhecido: {model_id}.")
+
+    return apply_lamp_fixture(result, parameters)

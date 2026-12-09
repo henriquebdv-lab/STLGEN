@@ -77,6 +77,8 @@ export default function StudioViewerPage() {
   const [selectedPrinter, setSelectedPrinter] = useState<PrinterSelection | null>(null);
   const [showEnvelope, setShowEnvelope] = useState(false);
   const [exportState, setExportState] = useState<{ active: string | null; error: string | null; success: string | null }>({ active: null, error: null, success: null });
+  const [previewResolution, setPreviewResolution] = useState<number>(64);
+  const [exportResolution, setExportResolution] = useState<number>(128);
 
   const updateSelection = useCallback((nextSelection: CatalogSelection) => {
     setSelection(nextSelection);
@@ -97,9 +99,9 @@ export default function StudioViewerPage() {
 
   useEffect(() => {
     if (selection) {
-      socket.updateCatalogPreview(selection.model.id, selection.parameters);
+      socket.updateCatalogPreview(selection.model.id, selection.parameters, previewResolution);
     }
-  }, [selection, socket.updateCatalogPreview]);
+  }, [selection, socket.updateCatalogPreview, previewResolution]);
 
   function zoom(factor: number) {
     const controls = controlsRef.current;
@@ -132,6 +134,7 @@ export default function StudioViewerPage() {
         selection.parameters,
         "stl",
         selectedPrinter ?? undefined,
+        exportResolution,
       );
       const objectUrl = URL.createObjectURL(exportResponse.blob);
       const anchor = document.createElement("a");
@@ -159,8 +162,9 @@ export default function StudioViewerPage() {
       const exportResponse = await catalogApi.exportModel(
         selection.model.id,
         selection.parameters,
-        "stl",
+        format,
         selectedPrinter ?? undefined,
+        exportResolution,
       );
       const blob = exportResponse.blob;
       const objectUrl = URL.createObjectURL(blob);
@@ -241,6 +245,10 @@ export default function StudioViewerPage() {
           onEnvelopeChange={setShowEnvelope}
           onExport={(format) => void handleExport(format)}
           exportState={exportState}
+          previewResolution={previewResolution}
+          onPreviewResolutionChange={setPreviewResolution}
+          exportResolution={exportResolution}
+          onExportResolutionChange={setExportResolution}
         />
 
         <section className="viewer-stage" aria-label="Visualizador tridimensional">

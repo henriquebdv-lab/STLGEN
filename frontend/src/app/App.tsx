@@ -11,6 +11,9 @@ import ResetPasswordPage from "../features/auth/pages/ResetPasswordPage";
 const StudioViewerPage = lazy(
   () => import("../features/viewer/StudioViewerPage"),
 );
+const ProjectsPage = lazy(
+  () => import("../features/projects/ProjectsPage"),
+);
 
 function LoadingScreen({ message = "Verificando sua sessão…" }: { message?: string }) {
   return (
@@ -35,6 +38,18 @@ function ProtectedViewer() {
   return user ? (
     <Suspense fallback={<LoadingScreen message="Carregando o visualizador 3D…" />}>
       <StudioViewerPage />
+    </Suspense>
+  ) : (
+    <Navigate to="/login" replace />
+  );
+}
+
+function ProtectedProjects() {
+  const { user, isLoading } = useAuth();
+  if (isLoading) return <LoadingScreen />;
+  return user ? (
+    <Suspense fallback={<LoadingScreen message="Carregando biblioteca…" />}>
+      <ProjectsPage />
     </Suspense>
   ) : (
     <Navigate to="/login" replace />
@@ -114,6 +129,7 @@ export default function App() {
       />
       <Route path="/account" element={<ProtectedAccount />} />
       <Route path="/studio/viewer" element={<ProtectedViewer />} />
+      <Route path="/library" element={<ProtectedProjects />} />
       <Route path="*" element={<Navigate to="/account" replace />} />
     </Routes>
   );

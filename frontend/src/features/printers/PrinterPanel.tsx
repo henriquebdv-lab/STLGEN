@@ -28,9 +28,9 @@ export default function PrinterPanel({
   const [editing, setEditing] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [name, setName] = useState("SparkX i7");
-  const [width, setWidth] = useState("220");
-  const [depth, setDepth] = useState("220");
-  const [height, setHeight] = useState("250");
+  const [width, setWidth] = useState("260");
+  const [depth, setDepth] = useState("260");
+  const [height, setHeight] = useState("260");
   const [error, setError] = useState<string | null>(null);
 
   async function load() {
@@ -61,9 +61,9 @@ export default function PrinterPanel({
     setEditing(true);
     setEditingId(null);
     setName("");
-    setWidth("220");
-    setDepth("220");
-    setHeight("250");
+    setWidth("260");
+    setDepth("260");
+    setHeight("260");
   }
 
   function startEdit() {
@@ -122,6 +122,16 @@ export default function PrinterPanel({
     }
   }
 
+  async function duplicatePrinter() {
+    if (selectedId === null) return;
+    try {
+      await printersApi.duplicate(selectedId);
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Não foi possível duplicar a impressora.");
+    }
+  }
+
   const printer = printers.find((item) => item.id === selectedId);
   const exceeds = Boolean(mesh && printer && (
     (mesh.width_mm ?? 0) > printer.width_mm ||
@@ -150,6 +160,7 @@ export default function PrinterPanel({
         <button type="button" onClick={startEdit} disabled={!printer}>Editar</button>
         <button type="button" onClick={() => void setDefault()} disabled={!printer}>Padrão</button>
         <button type="button" onClick={() => void removePrinter()} disabled={!printer}>Remover</button>
+        <button type="button" onClick={() => void duplicatePrinter()} disabled={!printer}>Duplicar</button>
       </div>
       {editing && (
         <div className="printer-form">

@@ -70,9 +70,9 @@ def list_printers():
         printer = Printer(
             user_id=user.id,
             name="SparkX i7",
-            width_mm=220,
-            depth_mm=220,
-            height_mm=250,
+            width_mm=260,
+            depth_mm=260,
+            height_mm=260,
             is_default=True,
         )
         session.add(printer)
@@ -159,3 +159,18 @@ def set_default_printer(printer_id: int):
         item.is_default = item.id == printer_id
     session.commit()
     return jsonify(printer=printer.public_data()), 200
+
+
+@printers_bp.post("/<int:printer_id>/duplicate")
+def duplicate_printer(printer_id: int):
+    user, auth_error = _current_user()
+    if auth_error:
+        return auth_error
+    session = get_session()
+    printer = session.query(Printer).filter_by(id=printer_id, user_id=user.id).one_or_none()
+    if printer is None:
+        return _error("printer_not_found", "Impressora não encontrada.", 404)
+    duplicate = Printer(user_id=user.id, name=f"{printer.name} (Cópia)", width_mm=printer.width_mm, depth_mm=printer.depth_mm, height_mm=printer.height_mm, is_default=False)
+    session.add(duplicate)
+    session.commit()
+    return jsonify(printer=duplicate.public_data()), 201

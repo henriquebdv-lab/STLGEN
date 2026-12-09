@@ -5,6 +5,13 @@ from app.design.contracts import (
 )
 from app.design.entities import PATTERNS, SHAPES, STYLES, TEXTURES, public_entities
 from app.design.profiles import LAMP_PROFILE, VASE_PROFILE
+from app.design.resolution import (
+    RESOLUTION_PROFILES,
+    ResolutionError,
+    performance_warning,
+    resolve_profile,
+    resolve_segments,
+)
 
 __all__ = [
     "ComposedDesign",
@@ -16,5 +23,10 @@ __all__ = [
     "TEXTURES",
     "VASE_PROFILE",
     "public_entities",
+    "RESOLUTION_PROFILES",
+    "ResolutionError",
+    "performance_warning",
+    "resolve_profile",
+    "resolve_segments",
     "validate_composed_design",
 ]

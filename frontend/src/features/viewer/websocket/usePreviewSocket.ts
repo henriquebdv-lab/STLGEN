@@ -24,6 +24,7 @@ interface PreviewSocketState {
 interface CatalogPreviewSelection {
   modelId: string;
   parameters: CatalogParameters;
+  previewResolution: number | string;
 }
 
 interface CatalogMeshEvent {
@@ -90,6 +91,7 @@ export function usePreviewSocket() {
       revision: catalogRevision.current,
       model_id: selection.modelId,
       parameters: selection.parameters,
+      preview_resolution: selection.previewResolution,
     });
   }, []);
 
@@ -186,8 +188,8 @@ export function usePreviewSocket() {
   );
 
   const updateCatalogPreview = useCallback(
-    (modelId: string, parameters: CatalogParameters) => {
-      catalogSelection.current = { modelId, parameters };
+    (modelId: string, parameters: CatalogParameters, previewResolution: number = 64) => {
+      catalogSelection.current = { modelId, parameters, previewResolution };
       setState((current) => ({
         ...current,
         generatedMesh: null,

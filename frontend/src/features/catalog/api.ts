@@ -11,6 +11,7 @@ export interface ExportResponse {
   filename: string;
   size: number;
   generatedAt: string;
+  resolutionSegments: number;
 }
 
 export interface CatalogResponse {
@@ -38,6 +39,7 @@ export const catalogApi = {
     parameters: Record<string, number | string>,
     format: "stl" | "obj" | "3mf",
     printer?: { width_mm: number; depth_mm: number; height_mm: number },
+    exportResolution: number = 128,
   ): Promise<ExportResponse> => {
     let response: Response;
     try {
@@ -47,7 +49,7 @@ export const catalogApi = {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ parameters, printer }),
+          body: JSON.stringify({ parameters, printer, export_resolution: exportResolution }),
         },
       );
     } catch {
@@ -83,7 +85,8 @@ export const catalogApi = {
     const filename = response.headers.get("x-hbdv-file-name") ?? `download.${format}`;
     const size = Number(response.headers.get("x-hbdv-file-size")) || blob.size;
     const generatedAt = response.headers.get("x-hbdv-generated-at") ?? new Date().toISOString();
+    const resolutionSegments = Number(response.headers.get("x-hbdv-resolution-segments")) || exportResolution;
 
-    return { blob, format: format.toUpperCase() as "STL" | "OBJ" | "3MF", filename, size, generatedAt };
+    return { blob, format: format.toUpperCase() as "STL" | "OBJ" | "3MF", filename, size, generatedAt, resolutionSegments };
   },
 };

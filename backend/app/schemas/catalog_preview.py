@@ -9,16 +9,12 @@ class CatalogPreviewPayloadError(ValueError):
 
 
 def parse_catalog_preview(payload: Any) -> dict[str, Any]:
-    if not isinstance(payload, dict) or payload.keys() != {
-        "protocol_version",
-        "request_id",
-        "revision",
-        "model_id",
-        "parameters",
-    }:
-        raise CatalogPreviewPayloadError(
-            "O evento de geração não corresponde ao contrato."
-        )
+    if not isinstance(payload, dict):
+        raise CatalogPreviewPayloadError("O evento de geração não corresponde ao contrato.")
+    required = {"protocol_version", "request_id", "revision", "model_id", "parameters"}
+    allowed = required | {"preview_resolution"}
+    if not required.issubset(payload.keys()) or not set(payload.keys()).issubset(allowed):
+        raise CatalogPreviewPayloadError("O evento de geração não corresponde ao contrato.")
     if payload["protocol_version"] != 1 or isinstance(
         payload["protocol_version"], bool
     ):
@@ -51,4 +47,5 @@ def parse_catalog_preview(payload: Any) -> dict[str, Any]:
         "revision": revision,
         "model_id": model_id,
         "parameters": parameters,
+        "preview_resolution": payload.get("preview_resolution", "medium"),
     }

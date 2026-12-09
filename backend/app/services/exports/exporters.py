@@ -14,15 +14,17 @@ class ModelExporter(Protocol):
     extension: str
     mime_type: str
 
-    def export(self, workplane: cq.Workplane) -> bytes: ...
+    def export(self, workplane: cq.Workplane, resolution: object | None = None) -> bytes: ...
 
 
 class STLExporter:
     extension = "stl"
     mime_type = "model/stl"
 
-    def export(self, workplane: cq.Workplane) -> bytes:
-        triangles = workplane.val().tessellate(0.15, 0.12)
+    def export(self, workplane: cq.Workplane, resolution: object | None = None) -> bytes:
+        linear_tolerance = getattr(resolution, "linear_tolerance", 0.25)
+        angular_tolerance = getattr(resolution, "angular_tolerance", 0.12)
+        triangles = workplane.val().tessellate(linear_tolerance, angular_tolerance)
         vertices, faces = triangles
         if not vertices or not faces:
             raise ExportFormatError("A malha STL não contém geometria válida.")
@@ -53,8 +55,10 @@ class OBJExporter:
     extension = "obj"
     mime_type = "text/plain"
 
-    def export(self, workplane: cq.Workplane) -> bytes:
-        vertices, faces = workplane.val().tessellate(0.15, 0.12)
+    def export(self, workplane: cq.Workplane, resolution: object | None = None) -> bytes:
+        linear_tolerance = getattr(resolution, "linear_tolerance", 0.25)
+        angular_tolerance = getattr(resolution, "angular_tolerance", 0.12)
+        vertices, faces = workplane.val().tessellate(linear_tolerance, angular_tolerance)
         if not vertices or not faces:
             raise ExportFormatError("A malha OBJ não contém geometria válida.")
 
@@ -70,8 +74,10 @@ class ThreeMFExporter:
     extension = "3mf"
     mime_type = "application/vnd.ms-package.3dmanufacturing-3dmodel+xml"
 
-    def export(self, workplane: cq.Workplane) -> bytes:
-        vertices, faces = workplane.val().tessellate(0.15, 0.12)
+    def export(self, workplane: cq.Workplane, resolution: object | None = None) -> bytes:
+        linear_tolerance = getattr(resolution, "linear_tolerance", 0.25)
+        angular_tolerance = getattr(resolution, "angular_tolerance", 0.12)
+        vertices, faces = workplane.val().tessellate(linear_tolerance, angular_tolerance)
         if not vertices or not faces:
             raise ExportFormatError("A malha 3MF não contém geometria válida.")
 

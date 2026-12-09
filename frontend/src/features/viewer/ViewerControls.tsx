@@ -52,6 +52,10 @@ export default function ViewerControls({
   onEnvelopeChange,
   onExport,
   exportState,
+  previewResolution,
+  onPreviewResolutionChange,
+  exportResolution,
+  onExportResolutionChange,
 }: {
   onSelectionChange: (selection: CatalogSelection) => void;
   wireframe: boolean;
@@ -65,6 +69,10 @@ export default function ViewerControls({
   onEnvelopeChange: (value: boolean) => void;
   onExport: (format: "stl" | "obj" | "3mf") => void;
   exportState: { active: string | null; error: string | null; success: string | null };
+  previewResolution: number;
+  onPreviewResolutionChange: (value: number) => void;
+  exportResolution: number;
+  onExportResolutionChange: (value: number) => void;
 }) {
   const [categories, setCategories] = useState<CatalogCategory[]>([]);
   const [selection, setSelection] = useState<CatalogSelection | null>(null);
@@ -230,6 +238,45 @@ export default function ViewerControls({
       )}
 
       <div className="viewer-divider" />
+      <div className="resolution-controls">
+        <label className="catalog-field" htmlFor="preview-resolution">
+          <span>Preview Resolution</span>
+          <select
+            id="preview-resolution"
+            className="input-control"
+            value={previewResolution}
+            onChange={(event) => onPreviewResolutionChange(Number(event.currentTarget.value))}
+          >
+            <option value={16}>Muito Baixa — 16</option>
+            <option value={32}>Baixa — 32</option>
+            <option value={64}>Média — 64</option>
+            <option value={128}>Alta — 128</option>
+            <option value={256}>Muito Alta — 256</option>
+            <option value={512}>Ultra — 512</option>
+          </select>
+        </label>
+        <label className="catalog-field" htmlFor="export-resolution">
+          <span>Export Resolution</span>
+          <select
+            id="export-resolution"
+            className="input-control"
+            value={exportResolution}
+            onChange={(event) => onExportResolutionChange(Number(event.currentTarget.value))}
+          >
+            <option value={16}>Muito Baixa — 16</option>
+            <option value={32}>Baixa — 32</option>
+            <option value={64}>Média — 64</option>
+            <option value={128}>Alta — 128</option>
+            <option value={256}>Muito Alta — 256</option>
+            <option value={512}>Ultra — 512</option>
+          </select>
+        </label>
+      </div>
+      {(previewResolution >= 256 || exportResolution >= 256) && (
+        <p className="viewer-inline-warning" role="alert">
+          Alta resolução pode aumentar significativamente o tempo de geração, memória e tamanho dos arquivos.
+        </p>
+      )}
       <div className="catalog-estimate-controls">
         <label className="catalog-field" htmlFor="filament-material">
           <span>Material</span>
